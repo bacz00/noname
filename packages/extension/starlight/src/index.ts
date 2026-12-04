@@ -660,7 +660,7 @@ export default function (): importExtensionConfig {
 					rs_lianwu: "镰舞",
 					rs_lianwu_info: "锁定技，你使用无色【杀】时，此牌目标数与攻击范围+1。",
 					rs_zhenjing: "臻境",
-					rs_zhenjing_info: "每回合限X次，你可以将X张手牌当基本牌使用或打出(X为你拥有的锁定技数，每回合仅能因此回复一次体力)。",
+					rs_zhenjing_info: "每回合限X次，若你拥有至少一个锁定技，你可以将X张手牌当基本牌使用或打出(X为你拥有的锁定技数，每回合仅能因此回复一次体力)。",
 					rs_kanwei: "瞰威",
 					rs_kanwei_info: "出牌阶段各限一次，你可以重铸2/3/4张不同颜色/类型/花色的牌，令你本回合使用的下一张【杀】或普通锦囊牌可以指定等量目标。",
 					rs_hunwang: "浑王",
@@ -808,9 +808,9 @@ export default function (): importExtensionConfig {
 							if (_status.connectMode || player == game.me) {
 								if (_status.connectMode && !game.online && player != game.me) {
 									game.broadcastAll(() => {
-                    					_status.tempMusic = "music_star_divine";
-                    					game.playBackgroundMusic();
-                					});
+										_status.tempMusic = "music_star_divine";
+										game.playBackgroundMusic();
+									});
 									// 客机
 									if (player.isOnline()) {
 										await new Promise((resolve) =>
@@ -1479,7 +1479,7 @@ export default function (): importExtensionConfig {
 						},
 					},
 					rs_huangxing: {
-                        audio: "ext:starlight/audio/skill:true",
+						audio: "ext:starlight/audio/skill:true",
 						mod: {
 							cardnumber(card, player) {
 								const num = card.number;
@@ -2822,10 +2822,10 @@ export default function (): importExtensionConfig {
 							const num = player.countCards("hes");
 							if (cards?.length > 0) {
 								const cards2 = cards[0].cards?.length ? cards[0].cards : cards;
-								await player.gain(cards2, "gain2");
+								await player.gain(cards, "gain2");
 								for (const card of cards2) {
 									if (card._name) card.name = card._name;
-                                    if (card._nature) card.nature = card._nature;
+									if (card._nature) card.nature = card._nature;
 									if (player.hasUseTarget(card, true, false)) {
 										await player.chooseUseTarget(card, true, false);
 									}
@@ -3087,9 +3087,9 @@ export default function (): importExtensionConfig {
 								charlotte: true,
 								async content(event, trigger, player) {
 									if (event.triggername == "turnStart") {
-                                    player.unmarkAuto("rs_xiejing_isTrue", player.getStorage("rs_xiejing_isTrue"));
-                                    return;
-                                    }
+									player.unmarkAuto("rs_xiejing_isTrue", player.getStorage("rs_xiejing_isTrue"));
+									return;
+									}
 									if (event.triggername == "phaseAfter") {
 										player.unmarkAuto("rs_xiejing_isTrue", player.getStorage("rs_xiejing_isTrue"));
 										return;
@@ -3522,9 +3522,9 @@ export default function (): importExtensionConfig {
 						enable: ["chooseToUse", "chooseToRespond"],
 
 						usable(skill, player) {
-        					if (!player) player = get.player();
-        					return player.storage.rs_zhenjing_usable || 0;
-    					},
+							if (!player) player = get.player();
+							return player.storage.rs_zhenjing_usable || 0;
+						},
 
 						getLockedSkills(player) {
 							if (!player) player = get.player();
@@ -3536,6 +3536,7 @@ export default function (): importExtensionConfig {
 						},
 						filter(event, player) {
 							const lockedSkills = lib.skill.rs_zhenjing.getLockedSkills(player);
+							if (lockedSkills.length < 1) return false;
 							if (player.countCards("hs") < lockedSkills.length) return false;
 							for (const name of lib.inpile) {
 								if (get.type(name) != "basic") continue;
@@ -3552,7 +3553,7 @@ export default function (): importExtensionConfig {
 						},
 						hiddenCard(player, name) {
 							const lockedSkills = lib.skill.rs_zhenjing.getLockedSkills(player);
-							return get.type(name) == "basic" && player.countCards("hs") >= lockedSkills.length;
+							return lockedSkills.length > 0 && get.type(name) == "basic" && player.countCards("hs") >= lockedSkills.length;
 						},
 						chooseButton: {
 							dialog(event, player) {
@@ -3631,35 +3632,35 @@ export default function (): importExtensionConfig {
 							skillTagFilter(player) {
 								const lockedSkills = lib.skill.rs_zhenjing.getLockedSkills(player);
 								const X = lockedSkills.length;
-								return player.countCards("hs") >= X;
+								return X > 0 && player.countCards("hs") >= X;
 							},
 						},
 						group: ["rs_zhenjing_recover", "rs_zhenjing_refresh"],
 						subSkill: {
 							refresh: {
-            					trigger: {
-                					global: ["gameStart", "phaseZhunbeiBegin", "addSkill"], 
-           						},
-            					silent: true,
-            					charlotte: true,
-            					filter(event, player, name) {
-                					// 如果是 addSkill 触发，必须判断获得的技能是不是锁定技
-                					if (name == "addSkill") {
-                    					const skillName = event.skill || event.name;
-                    					const info = get.info(skillName);
-                    					// 如果不是锁定技，直接返回 false，不处理
-                    					return info && !info.charlotte && (info.forced || info.locked);
-                					}
-                					// 回合开始直接放行
-                					return true;
-           						},
-            					async content(event, trigger, player) {
-                					// 重新计算当前的锁定技数量，并直接覆盖 storage
-                					const lockedSkills = lib.skill.rs_zhenjing.getLockedSkills(player);
-                					player.storage.rs_zhenjing_usable = lockedSkills.length;
-                					player.syncStorage("rs_zhenjing_usable");
-            					},
-        					},
+								trigger: {
+									global: ["gameStart", "phaseZhunbeiBegin", "addSkill"], 
+								},
+								silent: true,
+								charlotte: true,
+								filter(event, player, name) {
+									// 如果是 addSkill 触发，必须判断获得的技能是不是锁定技
+									if (name == "addSkill") {
+										const skillName = event.skill || event.name;
+										const info = get.info(skillName);
+										// 如果不是锁定技，直接返回 false，不处理
+										return info && !info.charlotte && (info.forced || info.locked);
+									}
+									// 回合开始直接放行
+									return true;
+								},
+								async content(event, trigger, player) {
+									// 重新计算当前的锁定技数量，并直接覆盖 storage
+									const lockedSkills = lib.skill.rs_zhenjing.getLockedSkills(player);
+									player.storage.rs_zhenjing_usable = lockedSkills.length;
+									player.syncStorage("rs_zhenjing_usable");
+								},
+							},
 							recover: {
 								charlotte: true,
 								trigger: {
@@ -3846,7 +3847,7 @@ export default function (): importExtensionConfig {
 											return eff + Math.random();
 										})
 										.forResult();
-								    if (!result || !result.bool) {
+									if (!result || !result.bool) {
 											// 玩家点击了取消，在这里删除标记！
 											player.removeSkill("rs_kanwei_effect");
 											return; // 直接结束，不往下执行
@@ -5667,7 +5668,11 @@ export default function (): importExtensionConfig {
 											return player2.canUse({ name: "wugu", isCard: true }, target, false);
 										},
 										ai1(card) {
-											const cards2 = get.event().cards2;
+											const event = get.event();
+											if (get.player().countCards("h") + event.skillNum == 4) {
+												return get.position(card) == "e" ? 9 : 0;
+											}
+											const cards2 = event.cards2;
 											return cards2.includes(card) ? 9 : 0;
 										},
 										ai2(target) {
